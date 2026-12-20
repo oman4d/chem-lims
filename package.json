@@ -1,0 +1,8 @@
+{
+  "name": "chem-lims",
+  "version": "0.2.0",
+  "description": "LIMS — نظام إدارة عينات مختبر الكيمياء (نسخة تجريبية)",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node --disable-warning=ExperimentalWarning server/server.js" }
+}
