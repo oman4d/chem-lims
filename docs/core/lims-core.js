@@ -100,92 +100,81 @@ var LimsCore = (function () {
   // ---------------- المواد الافتراضية ----------------
   // تنبيه: كل الحدود التالية قيم افتراضية للعرض فقط، وتُستبدل بحدود المواصفات المعتمدة.
   var DEF_STD = 'Default limits — to be replaced by the approved standard';
+  var CATALOG_VERSION = '2';
   function T(ar, en, method, unit, min, max, unc, kind) {
     return { name_ar: ar, name_en: en, method: method, unit: unit, min_value: min, max_value: max, uncertainty: unc || '', kind: kind || 'numeric' };
   }
-  var APPEAR = function () { return T('المظهر', 'Appearance', 'Visual', '', null, null, '', 'pass_fail'); };
+  var PH = 'pH meter';
+  var TAM = function (min) { return T('المادة الفعالة الكلية', 'Total active matter', '', '%', min, null); };
+  // كتالوج المواد — المنظفات من ملف «جدول مواصفات المنظفات» (المواصفات الخليجية GSO)
+  // [الاسم العربي، الاسم الإنجليزي، المواصفة، أسماء سابقة، بنود الفحص]
   var PRODUCTS = [
-    ['أسمنت', 'Cement', [
-      T('ثالث أكسيد الكبريت SO₃', 'Sulphur trioxide (SO₃)', 'Gravimetric', '%', null, 3.5, '± 0.05'),
-      T('الفاقد بالحرق', 'Loss on ignition', 'Gravimetric', '%', null, 5.0, '± 0.10'),
-      T('المواد غير الذائبة', 'Insoluble residue', 'Gravimetric', '%', null, 5.0, '± 0.10'),
-      T('أكسيد المغنيسيوم MgO', 'Magnesium oxide (MgO)', 'Titration', '%', null, 5.0, '± 0.10'),
-      T('الكلوريد', 'Chloride (Cl⁻)', 'Titration', '%', null, 0.10, '± 0.01')]],
-    ['مواد كاشطة', 'Abrasive materials', [
-      T('الرطوبة', 'Moisture content', 'Gravimetric', '%', null, 0.5, '± 0.05'),
-      T('السيليكا الحرة', 'Free silica', 'XRD', '%', null, 1.0, '± 0.10'),
-      T('الكلوريدات الذائبة في الماء', 'Water-soluble chlorides', 'Titration', 'mg/kg', null, 25, '± 2'),
-      T('الأس الهيدروجيني', 'pH', 'pH meter', '', 6.0, 8.0, '± 0.05'),
-      T('الموصلية', 'Conductivity', 'Conductivity meter', 'µS/cm', null, 250, '± 5')]],
-    ['محارم ورقية', 'Tissue paper', [
-      T('الرطوبة', 'Moisture content', 'Gravimetric', '%', null, 10, '± 0.2'),
-      T('الرماد', 'Ash content', 'Gravimetric', '%', null, 1.0, '± 0.05'),
-      T('الأس الهيدروجيني للمستخلص المائي', 'pH of aqueous extract', 'pH meter', '', 6.0, 8.0, '± 0.05'),
-      T('الفورمالديهايد', 'Formaldehyde', 'UV-Vis', 'mg/kg', null, 20, '± 1'),
-      T('المبيضات الضوئية', 'Fluorescent whitening agents', 'UV lamp', '', null, null, '', 'pass_fail')]],
-    ['سائل غسيل الأيدي', 'Liquid hand wash', [
-      APPEAR(),
-      T('الأس الهيدروجيني', 'pH', 'pH meter', '', 5.0, 8.0, '± 0.05'),
-      T('إجمالي المادة الفعالة', 'Total active matter', 'Titration', '%', 10, null, '± 0.3'),
-      T('الرصاص', 'Lead (Pb)', 'ICP-OES', 'mg/kg', null, 10, '± 0.5'),
-      T('الزرنيخ', 'Arsenic (As)', 'ICP-OES', 'mg/kg', null, 2, '± 0.2')]],
-    ['مسحوق غسيل الملابس', 'Laundry detergent powder', [
-      T('إجمالي المادة الفعالة', 'Total active matter', 'Titration', '%', 15, null, '± 0.4'),
-      T('الأس الهيدروجيني (محلول 1%)', 'pH (1% solution)', 'pH meter', '', 9.0, 11.0, '± 0.05'),
-      T('الرطوبة والمواد المتطايرة', 'Moisture & volatile matter', 'Gravimetric', '%', null, 10, '± 0.2'),
-      T('المواد غير الذائبة في الماء', 'Water-insoluble matter', 'Gravimetric', '%', null, 2, '± 0.1'),
-      T('الفوسفات (P₂O₅)', 'Phosphate (as P₂O₅)', 'UV-Vis', '%', null, 0.5, '± 0.05')]],
-    ['مطهر الأرضيات', 'Floor disinfectant', [
-      APPEAR(),
-      T('الأس الهيدروجيني', 'pH', 'pH meter', '', 6.0, 10.0, '± 0.05'),
-      T('المادة الفعالة (أملاح الأمونيوم الرباعية)', 'Active ingredient (QAC)', 'Titration', '%', 0.5, null, '± 0.03'),
-      T('الميثانول', 'Methanol', 'GC', '%', null, 0.2, '± 0.02')]],
-    ['معقم', 'Sanitizer', [
-      APPEAR(),
-      T('نسبة الإيثانول', 'Ethanol content', 'GC', '% v/v', 70, 95, '± 0.5'),
-      T('الميثانول', 'Methanol', 'GC', '% v/v', null, 0.1, '± 0.01'),
-      T('الأس الهيدروجيني', 'pH', 'pH meter', '', 5.0, 8.0, '± 0.05')]],
-    ['منظف الأغراض العامة', 'General purpose cleaner', [
-      APPEAR(),
-      T('الأس الهيدروجيني', 'pH', 'pH meter', '', 7.0, 11.0, '± 0.05'),
-      T('إجمالي المادة الفعالة', 'Total active matter', 'Titration', '%', 5, null, '± 0.2'),
-      T('المواد الصلبة الكلية', 'Total solids', 'Gravimetric', '%', 8, null, '± 0.2')]],
-    ['منظف سائل للأقمشة', 'Liquid fabric detergent', [
-      APPEAR(),
-      T('الأس الهيدروجيني', 'pH', 'pH meter', '', 7.0, 10.0, '± 0.05'),
-      T('إجمالي المادة الفعالة', 'Total active matter', 'Titration', '%', 10, null, '± 0.3'),
-      T('المواد الصلبة الكلية', 'Total solids', 'Gravimetric', '%', 12, null, '± 0.3')]],
-    ['شامبو العباية', 'Abaya shampoo', [
-      APPEAR(),
-      T('الأس الهيدروجيني', 'pH', 'pH meter', '', 6.0, 9.0, '± 0.05'),
-      T('إجمالي المادة الفعالة', 'Total active matter', 'Titration', '%', 8, null, '± 0.3'),
-      T('المواد الصلبة الكلية', 'Total solids', 'Gravimetric', '%', 10, null, '± 0.3')]],
-    ['شامبو الشعر', 'Hair shampoo', [
-      APPEAR(),
-      T('الأس الهيدروجيني', 'pH', 'pH meter', '', 4.5, 7.5, '± 0.05'),
-      T('إجمالي المادة الفعالة', 'Total active matter', 'Titration', '%', 10, null, '± 0.3'),
-      T('الرصاص', 'Lead (Pb)', 'ICP-OES', 'mg/kg', null, 10, '± 0.5'),
-      T('الزرنيخ', 'Arsenic (As)', 'ICP-OES', 'mg/kg', null, 2, '± 0.2')]],
-    ['مبيض ملابس', 'Laundry bleach', [
-      APPEAR(),
-      T('الكلور المتاح', 'Available chlorine', 'Iodometric titration', '%', 4.0, 6.0, '± 0.05'),
-      T('الأس الهيدروجيني', 'pH', 'pH meter', '', 11.0, null, '± 0.05'),
-      T('القلوية الحرة (NaOH)', 'Free alkalinity (as NaOH)', 'Titration', '%', null, 1.0, '± 0.03')]],
-    ['منظف زجاج', 'Glass cleaner', [
-      APPEAR(),
-      T('الأس الهيدروجيني', 'pH', 'pH meter', '', 7.0, 11.0, '± 0.05'),
-      T('نسبة الكحول', 'Alcohol content', 'GC', '% v/v', 3, null, '± 0.2'),
-      T('الميثانول', 'Methanol', 'GC', '%', null, 0.2, '± 0.02')]],
-    ['منظف السجاد', 'Carpet cleaner', [
-      APPEAR(),
-      T('الأس الهيدروجيني', 'pH', 'pH meter', '', 7.0, 10.0, '± 0.05'),
-      T('إجمالي المادة الفعالة', 'Total active matter', 'Titration', '%', 5, null, '± 0.2'),
-      T('المواد الصلبة الكلية', 'Total solids', 'Gravimetric', '%', 6, null, '± 0.2')]],
-    ['منعم الأقمشة', 'Fabric softener', [
-      APPEAR(),
-      T('الأس الهيدروجيني', 'pH', 'pH meter', '', 3.0, 5.0, '± 0.05'),
-      T('المادة الفعالة الكاتيونية', 'Cationic active matter', 'Titration', '%', 3, null, '± 0.1'),
-      T('المواد الصلبة الكلية', 'Total solids', 'Gravimetric', '%', 4, null, '± 0.2')]],
+    ['غسيل الأواني', 'Dishwashing liquid (manual)', 'GSO 2238/2021', [], [
+      T('الرقم الهيدروجيني (تركيز 1% عند 27 ± 2 °س)', 'pH (1% solution, at 27 ± 2 °C)', PH, '', 3.5, 11.5),
+      TAM(9)]],
+    ['غسيل الأيدي', 'Liquid hand wash', 'GSO 2640/2021', ['سائل غسيل الأيدي'], [
+      T('الرقم الهيدروجيني (تركيز 10% عند 25 °س)', 'pH (10% solution, at 25 °C)', PH, '', 4, 11)]],
+    ['جل الملابس', 'Laundry gel (grease stain remover)', 'GSO 2234/2012', [], [
+      T('الرقم الهيدروجيني', 'pH', PH, '', 3, 8.5),
+      TAM(1)]],
+    ['شامبو العباية', 'Abaya shampoo', 'GSO 2757/2024', [], [
+      T('الرقم الهيدروجيني', 'pH', PH, '', 2.5, 9),
+      TAM(6)]],
+    ['المعقم', 'Multi-purpose sanitizer', 'GSO 874/1997', ['معقم'], [
+      T('الرقم الهيدروجيني', 'pH', PH, '', 6, 11)]],
+    ['مطهر الأسطح', 'Surface disinfectant', 'GSO 1948/2023', ['مطهر الأرضيات'], [
+      T('الرقم الهيدروجيني (تخفيف 1:80)', 'pH (1:80 dilution)', PH, '', 4, 10.5),
+      T('الاستقرار في درجة حرارة منخفضة (عدم وجود تعكر أو ضبابية أو انفصال أو طبقات)', 'Low-temperature stability (no turbidity, haziness, separation or layering)', '', '', null, null, '', 'pass_fail')]],
+    ['منظف متعدد الاستعمالات (سائل)', 'Multi-purpose cleaner (liquid)', 'GSO 2161/2024', ['منظف الأغراض العامة'], [
+      T('الرقم الهيدروجيني', 'pH', PH, '', 5, 11.5),
+      TAM(3)]],
+    ['منظف متعدد الاستعمالات (هلامي)', 'Multi-purpose cleaner (gel)', 'GSO 2161/2024', [], [
+      T('الرقم الهيدروجيني (تركيز 10%)', 'pH (10% solution)', PH, '', 7, 9),
+      TAM(15)]],
+    ['منعم الملابس', 'Fabric softener', 'GSO 1897/2024', ['منعم الأقمشة'], [
+      T('الرقم الهيدروجيني', 'pH', PH, '', 2, 7),
+      T('المادة الفعالة الكاتيونية', 'Cationic active matter', '', '%', 2, null)]],
+    ['شامبو الشعر', 'Hair shampoo', 'GSO 396/2022', [], [
+      T('الرقم الهيدروجيني', 'pH', PH, '', 4, 8),
+      TAM(8),
+      T('المواد المتطايرة (عند 105 °س)', 'Volatile matter (at 105 °C)', '', '%', null, 95),
+      T('المواد غير المتطايرة الذائبة في الكحول', 'Alcohol-soluble non-volatile matter', '', '%', null, 7)]],
+    ['صابون غسيل الملابس (البودر)', 'Laundry detergent powder', 'GSO 151/2022', ['مسحوق غسيل الملابس'], [
+      TAM(5),
+      T('السيليكات', 'Silicates', '', '%', null, 12),
+      T('الرقم الهيدروجيني (تركيز 1% عند 25 °س)', 'pH (1% solution, at 25 °C)', PH, '', 6, 11.5),
+      T('الرطوبة', 'Moisture', '', '%', null, 15)]],
+    ['مبيض الملابس', 'Laundry bleach (sodium hypochlorite)', 'GSO 802/2023', ['مبيض ملابس'], [
+      T('الرقم الهيدروجيني', 'pH', PH, '', 11.5, 12.5),
+      T('الوزن النوعي (عند 25 °س)', 'Specific gravity (at 25 °C)', '', '', 1.07, 1.11),
+      T('القلوية الطليقة', 'Free alkalinity', '', '%', null, 0.2),
+      T('الكلور المتاح', 'Available chlorine', '', '', 35, 80)]],
+    ['منظف الزجاج', 'Glass cleaner', 'GSO 884/2021', ['منظف زجاج'], [
+      T('الرقم الهيدروجيني', 'pH', PH, '', 6, 11),
+      T('محتوى المواد غير المتطايرة', 'Non-volatile matter content', '', '%', null, 1)]],
+    ['منظف السجاد', 'Carpet cleaner (liquid shampoo)', 'GSO 461/2021', [], [
+      T('الرقم الهيدروجيني', 'pH', PH, '', 5, 8),
+      T('المادة الفعالة', 'Active matter', '', '%', 5, null)]],
+    ['المنظفات السائلة للأقمشة', 'Liquid fabric detergent', 'GSO 2059/2022', ['منظف سائل للأقمشة'], [
+      T('الرقم الهيدروجيني', 'pH', PH, '', 6, 11),
+      T('المادة الفعالة', 'Active matter', '', '%', 6, null),
+      T('السيليكات', 'Silicates', '', '%', null, 6)]],
+    // ---- مواد بدون مواصفات معتمدة بعد: حدود افتراضية للعرض فقط ----
+    ['أسمنت', 'Cement', DEF_STD, [], [
+      T('ثالث أكسيد الكبريت SO₃', 'Sulphur trioxide (SO₃)', 'Gravimetric', '%', null, 3.5),
+      T('الفاقد بالحرق', 'Loss on ignition', 'Gravimetric', '%', null, 5.0),
+      T('المواد غير الذائبة', 'Insoluble residue', 'Gravimetric', '%', null, 5.0),
+      T('أكسيد المغنيسيوم MgO', 'Magnesium oxide (MgO)', 'Titration', '%', null, 5.0),
+      T('الكلوريد', 'Chloride (Cl⁻)', 'Titration', '%', null, 0.10)]],
+    ['مواد كاشطة', 'Abrasive materials', DEF_STD, [], [
+      T('الرطوبة', 'Moisture content', 'Gravimetric', '%', null, 0.5),
+      T('السيليكا الحرة', 'Free silica', 'XRD', '%', null, 1.0),
+      T('الكلوريدات الذائبة في الماء', 'Water-soluble chlorides', 'Titration', 'mg/kg', null, 25),
+      T('الأس الهيدروجيني', 'pH', PH, '', 6.0, 8.0)]],
+    ['محارم ورقية', 'Tissue paper', DEF_STD, [], [
+      T('الرطوبة', 'Moisture content', 'Gravimetric', '%', null, 10),
+      T('الرماد', 'Ash content', 'Gravimetric', '%', null, 1.0),
+      T('الأس الهيدروجيني للمستخلص المائي', 'pH of aqueous extract', PH, '', 6.0, 8.0)]],
   ];
 
   var DEMO_COMPANIES = [
@@ -278,8 +267,48 @@ var LimsCore = (function () {
     }
 
     // ---------------- التهيئة والبيانات التجريبية ----------------
+    // يطبّق كتالوج المواد: يحدّث المواد الموجودة (أو بأسمائها السابقة) ويستبدل بنودها، ويضيف الجديد
+    function applyCatalog() {
+      var existing = store.all('products');
+      PRODUCTS.forEach(function (p, i) {
+        var names = [p[0]].concat(p[3]);
+        var found = existing.filter(function (x) { return names.indexOf(x.name_ar) >= 0; })[0];
+        var fields = { name_ar: p[0], name_en: p[1], standard_ref: p[2], active: true, sort: i + 1 };
+        var pid;
+        if (found) { store.update('products', found.id, fields); pid = found.id; }
+        else pid = store.insert('products', fields).id;
+        store.all('tests').forEach(function (t) { if (t.product_id === pid && t.active) store.update('tests', t.id, { active: false }); });
+        store.insertMany('tests', p[4].map(function (tt, j) {
+          return { product_id: pid, name_ar: tt.name_ar, name_en: tt.name_en, method: tt.method, unit: tt.unit, kind: tt.kind,
+            min_value: tt.min_value, max_value: tt.max_value, uncertainty: tt.uncertainty, sort: j + 1, active: true };
+        }));
+      });
+    }
+    function removeDemo() {
+      var ids = {};
+      store.all('samples').forEach(function (s) { if (s.demo) ids[s.id] = 1; });
+      store.removeWhere('results', function (r) { return ids[r.sample_id]; });
+      store.removeWhere('events', function (e) { return ids[e.sample_id]; });
+      store.removeWhere('samples', function (s) { return s.demo; });
+      var used = {}; store.all('samples').forEach(function (s) { used[s.company_id] = 1; });
+      store.removeWhere('companies', function (c) { return c.demo && !used[c.id]; });
+      return Object.keys(ids).length;
+    }
+    function needsInit() {
+      if (!store.all('users').length) return true;
+      return getSettings().catalog_version !== CATALOG_VERSION;
+    }
     function ensureSetup() {
-      if (store.all('users').length) return;
+      if (store.all('users').length) {
+        if (getSettings().catalog_version === CATALOG_VERSION) return;
+        // ترقية الكتالوج لمرة واحدة، وإعادة توليد البيانات التجريبية على المواد الجديدة
+        applyCatalog();
+        var hadDemo = store.all('samples').some(function (x) { return x.demo; });
+        if (hadDemo) { removeDemo(); seedDemo(); }
+        setSetting('catalog_version', CATALOG_VERSION);
+        store.insert('audit', { at: now(), user_id: null, actor_id: null, action: 'catalog_updated', entity: 'system', entity_id: null, details: 'catalog v' + CATALOG_VERSION });
+        return;
+      }
       var t = now();
       var rows = [];
       for (var k in DEFAULT_SETTINGS) rows.push({ key: k, value: DEFAULT_SETTINGS[k] });
@@ -297,18 +326,8 @@ var LimsCore = (function () {
         return { username: u[0], full_name: u[1], full_name_en: u[2], role: u[3], active: true, salt: salt,
           pass_hash: hashPassword('1234', salt), created_at: t };
       }));
-      store.insertMany('products', PRODUCTS.map(function (p, i) {
-        return { name_ar: p[0], name_en: p[1], standard_ref: DEF_STD, active: true, sort: i + 1 };
-      }));
-      var prods = store.all('products');
-      var tests = [];
-      PRODUCTS.forEach(function (p, i) {
-        p[2].forEach(function (tt, j) {
-          tests.push({ product_id: prods[i].id, name_ar: tt.name_ar, name_en: tt.name_en, method: tt.method, unit: tt.unit,
-            kind: tt.kind, min_value: tt.min_value, max_value: tt.max_value, uncertainty: tt.uncertainty, sort: j + 1, active: true });
-        });
-      });
-      store.insertMany('tests', tests);
+      applyCatalog();
+      setSetting('catalog_version', CATALOG_VERSION);
       seedDemo();
       store.insert('audit', { at: t, user_id: null, actor_id: null, action: 'setup', entity: 'system', entity_id: null, details: 'initial data' });
     }
@@ -317,18 +336,23 @@ var LimsCore = (function () {
       var R = rng(20261220);
       var pick = function (arr) { return arr[Math.floor(R() * arr.length)]; };
       var t0 = now();
-      store.insertMany('companies', DEMO_COMPANIES.map(function (c) {
-        return { name: c[0], name_en: c[1], contact_person: c[2], phone: c[3], email: c[4], address: c[5], created_at: t0, demo: true };
-      }));
-      var companies = store.all('companies');
+      if (!store.all('companies').some(function (c) { return c.demo; })) {
+        store.insertMany('companies', DEMO_COMPANIES.map(function (c) {
+          return { name: c[0], name_en: c[1], contact_person: c[2], phone: c[3], email: c[4], address: c[5], created_at: t0, demo: true };
+        }));
+      }
+      var companies = store.all('companies').filter(function (c) { return c.demo; });
       var users = store.all('users');
       var uid = function (role) { return users.filter(function (u) { return u.role === role; }).map(function (u) { return u.id; }); };
       var rec = uid('reception')[0], chems = uid('chemist'), head = uid('lab_head')[0], conf = uid('conformity')[0];
-      var products = store.all('products');
+      var products = store.all('products').filter(function (x) { return x.active; });
       var tests = store.all('tests');
       var samples = [], results = [], events = [];
-      var sid = 0, rid = 0, eid = 0, rn = 0;
+      var maxOf = function (tb) { var m = 0; store.all(tb).forEach(function (x) { if (x.id > m) m = x.id; }); return m; };
       var year = new Date().getFullYear();
+      var seqOf = function (col, pre) { var m = 0; store.all('samples').forEach(function (x) { var c = String(x[col] || ''); if (c.indexOf(pre) === 0) m = Math.max(m, Number(c.slice(pre.length)) || 0); }); return m; };
+      var sid = maxOf('samples'), rid = maxOf('results'), eid = maxOf('events');
+      var sseq = seqOf('code', 'S-' + year + '-'), rn = seqOf('report_no', 'R-' + year + '-');
       var nowMs = new Date(t0).getTime();
       var N = 48;
       for (var i = 0; i < N; i++) {
@@ -338,7 +362,7 @@ var LimsCore = (function () {
         var c = pick(companies);
         sid++;
         var s = {
-          id: sid, code: 'S-' + year + '-' + ('000' + sid).slice(-4), product_id: p.id, product_name_ar: p.name_ar, product_name_en: p.name_en,
+          id: sid, code: 'S-' + year + '-' + ('000' + (++sseq)).slice(-4), product_id: p.id, product_name_ar: p.name_ar, product_name_en: p.name_en,
           standard_ref: p.standard_ref, company_id: c.id, customer_name: c.name, customer_name_en: c.name_en,
           contact_person: c.contact_person, phone: c.phone, email: c.email, address: c.address,
           description: p.name_en + ' — ' + pick(['1 L bottle', '5 L container', '50 kg bag', '500 mL bottle', '25 kg bag', 'pack of 10']),
@@ -930,15 +954,9 @@ var LimsCore = (function () {
 
     A.clearDemo = function (p, ctx) {
       need(ctx, ['admin']);
-      var ids = {};
-      store.all('samples').forEach(function (s) { if (s.demo) ids[s.id] = 1; });
-      store.removeWhere('results', function (r) { return ids[r.sample_id]; });
-      store.removeWhere('events', function (e) { return ids[e.sample_id]; });
-      store.removeWhere('samples', function (s) { return s.demo; });
-      var used = {}; store.all('samples').forEach(function (s) { used[s.company_id] = 1; });
-      store.removeWhere('companies', function (c) { return c.demo && !used[c.id]; });
-      audit(ctx, 'demo_cleared', 'system', null, Object.keys(ids).length + ' samples');
-      return { ok: true, removed: Object.keys(ids).length };
+      var n = removeDemo();
+      audit(ctx, 'demo_cleared', 'system', null, n + ' samples');
+      return { ok: true, removed: n };
     };
 
     var PUBLIC = { publicInfo: 1, login: 1 };
@@ -960,7 +978,9 @@ var LimsCore = (function () {
         return { ok: true, data: data };
       };
       try {
-        if (!READ_ONLY[action] && env.withLock) return env.withLock(run);
+        var init = false;
+        try { init = needsInit(); } catch (e0) { init = true; }
+        if ((init || !READ_ONLY[action]) && env.withLock) return env.withLock(run);
         return run();
       } catch (e) {
         if (store.rollback) try { store.rollback(); } catch (e2) { /* ignore */ }

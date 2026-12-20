@@ -798,7 +798,7 @@ async function pageProducts() {
       <button class="btn-p" id="addP">${icon('plus', 17)} ${esc(t('add_product'))}</button></div>
     <div class="alert warn">${icon('triangle-alert', 18)} ${esc(t('default_limits_warn'))}</div>
     ${meta.products.map((p) => `<div class="card" ${p.active ? '' : 'style="opacity:.6"'}>
-      <div class="card-h"><div class="bubble bg-teal">${icon('beaker')}</div><div><h2>${esc(p.name_ar)} — <span dir="ltr">${esc(p.name_en)}</span></h2><div class="small muted">${esc(p.standard_ref || '')}</div></div>
+      <div class="card-h"><div class="bubble bg-teal">${icon('beaker')}</div><div><h2>${esc(p.name_ar)} — <span dir="ltr">${esc(p.name_en)}</span></h2><div class="small muted">${/^Default limits/.test(p.standard_ref || '') ? `<span class="badge bg-amber">${icon('triangle-alert', 12)} ${esc(t('default_limits'))}</span>` : `<span class="num">${esc(p.standard_ref || '')}</span>`}</div></div>
         <span class="spacer"></span><button class="btn-sm" data-ep="${p.id}">${icon('pencil', 14)} ${esc(t('edit'))}</button><button class="btn-sm" data-at="${p.id}">${icon('plus', 14)} ${esc(t('add_test'))}</button></div>
       <div class="table-wrap"><table><thead><tr><th>#</th><th>${esc(t('name_ar'))}</th><th>${esc(t('name_en'))}</th><th>${esc(t('method'))}</th><th>${esc(t('limits'))}</th><th>${esc(t('uncertainty'))}</th><th></th></tr></thead>
       <tbody>${p.tests.map((x) => `<tr style="${x.active ? '' : 'opacity:.5'}"><td class="num">${x.sort}</td><td>${esc(x.name_ar)}</td><td dir="ltr" style="text-align:start">${esc(x.name_en)}</td><td class="small">${esc(x.method)}</td>
