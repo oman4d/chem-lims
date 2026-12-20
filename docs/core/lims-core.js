@@ -100,7 +100,7 @@ var LimsCore = (function () {
   // ---------------- المواد الافتراضية ----------------
   // تنبيه: كل الحدود التالية قيم افتراضية للعرض فقط، وتُستبدل بحدود المواصفات المعتمدة.
   var DEF_STD = 'Default limits — to be replaced by the approved standard';
-  var CATALOG_VERSION = '2';
+  var CATALOG_VERSION = '3';
   function T(ar, en, method, unit, min, max, unc, kind) {
     return { name_ar: ar, name_en: en, method: method, unit: unit, min_value: min, max_value: max, uncertainty: unc || '', kind: kind || 'numeric' };
   }
@@ -148,7 +148,7 @@ var LimsCore = (function () {
       T('الرقم الهيدروجيني', 'pH', PH, '', 11.5, 12.5),
       T('الوزن النوعي (عند 25 °س)', 'Specific gravity (at 25 °C)', '', '', 1.07, 1.11),
       T('القلوية الطليقة', 'Free alkalinity', '', '%', null, 0.2),
-      T('الكلور المتاح', 'Available chlorine', '', '', 35, 80)]],
+      T('الكلور المتاح', 'Available chlorine', '', 'g/L', 35, 80)]],
     ['منظف الزجاج', 'Glass cleaner', 'GSO 884/2021', ['منظف زجاج'], [
       T('الرقم الهيدروجيني', 'pH', PH, '', 6, 11),
       T('محتوى المواد غير المتطايرة', 'Non-volatile matter content', '', '%', null, 1)]],
